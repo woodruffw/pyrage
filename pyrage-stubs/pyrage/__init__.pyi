@@ -1,8 +1,10 @@
 from io import BufferedIOBase
 from typing import Sequence, Union
 
-from pyrage import passphrase, plugin, ssh, tag, tagpq, x25519
+from pyrage import passphrase, plugin, pq, ssh, tag, tagpq, x25519
 from pyrage.plugin import IdentityPluginV1, RecipientPluginV1
+from pyrage.pq import Identity as PQIdentity
+from pyrage.pq import Recipient as PQRecipient
 from pyrage.ssh import Identity as SSHIdentity
 from pyrage.ssh import Recipient as SSHRecipient
 from pyrage.tag import Recipient as TagRecipient
@@ -10,9 +12,14 @@ from pyrage.tagpq import Recipient as TagPQRecipient
 from pyrage.x25519 import Identity as X25519Identity
 from pyrage.x25519 import Recipient as X25519Recipient
 
-_Identity = Union[SSHIdentity, X25519Identity, IdentityPluginV1]
+_Identity = Union[PQIdentity, SSHIdentity, X25519Identity, IdentityPluginV1]
 _Recipient = Union[
-    SSHRecipient, TagRecipient, TagPQRecipient, X25519Recipient, RecipientPluginV1
+    PQRecipient,
+    SSHRecipient,
+    TagRecipient,
+    TagPQRecipient,
+    X25519Recipient,
+    RecipientPluginV1,
 ]
 
 __all__ = (
@@ -20,6 +27,7 @@ __all__ = (
     "tag",
     "tagpq",
     "x25519",
+    "pq",
     "passphrase",
     "plugin",
     "encrypt",

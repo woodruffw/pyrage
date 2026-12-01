@@ -15,9 +15,13 @@ class TestPyrage(unittest.TestCase):
         with self.assertRaisesRegex(pyrage.EncryptError, "Missing recipients"):
             pyrage.encrypt(b"test", [])
 
-    @parameterized.expand([(False,), (True,)])
-    def test_roundtrip(self, armored):
-        identity = pyrage.x25519.Identity.generate()
+    @parameterized.expand(
+        (_armored, _identity_type)
+        for _armored in (True, False)
+        for _identity_type in (pyrage.x25519, pyrage.pq)
+    )
+    def test_roundtrip(self, armored, identity_type):
+        identity = identity_type.Identity.generate()
         recipient = identity.to_public()
 
         encrypted = pyrage.encrypt(b"test", [recipient], armored=armored)
@@ -25,9 +29,13 @@ class TestPyrage(unittest.TestCase):
 
         self.assertEqual(b"test", decrypted)
 
-    @parameterized.expand([(False,), (True,)])
-    def test_roundtrip_io_fh(self, armored):
-        identity = pyrage.x25519.Identity.generate()
+    @parameterized.expand(
+        (_armored, _identity_type)
+        for _armored in (True, False)
+        for _identity_type in (pyrage.x25519, pyrage.pq)
+    )
+    def test_roundtrip_io_fh(self, armored, identity_type):
+        identity = identity_type.Identity.generate()
         recipient = identity.to_public()
         with tempfile.TemporaryFile() as unencrypted:
             unencrypted.write(b"test")
@@ -41,9 +49,13 @@ class TestPyrage(unittest.TestCase):
                     unencrypted.seek(0)
                     self.assertEqual(unencrypted.read(), decrypted.read())
 
-    @parameterized.expand([(False,), (True,)])
-    def test_roundtrip_io_bytesio(self, armored):
-        identity = pyrage.x25519.Identity.generate()
+    @parameterized.expand(
+        (_armored, _identity_type)
+        for _armored in (True, False)
+        for _identity_type in (pyrage.x25519, pyrage.pq)
+    )
+    def test_roundtrip_io_bytesio(self, armored, identity_type):
+        identity = identity_type.Identity.generate()
         recipient = identity.to_public()
         unencrypted = BytesIO(b"test")
         encrypted = BytesIO()
@@ -55,8 +67,9 @@ class TestPyrage(unittest.TestCase):
         unencrypted.seek(0)
         self.assertEqual(unencrypted.read(), decrypted.read())
 
-    def test_roundtrip_io_fail(self):
-        identity = pyrage.x25519.Identity.generate()
+    @parameterized.expand([(pyrage.x25519,), (pyrage.pq,)])
+    def test_roundtrip_io_fail(self, identity_type):
+        identity = identity_type.Identity.generate()
         recipient = identity.to_public()
 
         with self.assertRaises(TypeError):
@@ -79,9 +92,13 @@ class TestPyrage(unittest.TestCase):
             output = "test"
             pyrage.decrypt_io(input, output, [identity])  # ty: ignore[invalid-argument-type]
 
-    @parameterized.expand([(False,), (True,)])
-    def test_roundtrip_file(self, armored):
-        identity = pyrage.x25519.Identity.generate()
+    @parameterized.expand(
+        (_armored, _identity_type)
+        for _armored in (True, False)
+        for _identity_type in (pyrage.x25519, pyrage.pq)
+    )
+    def test_roundtrip_file(self, armored, identity_type):
+        identity = identity_type.Identity.generate()
         recipient = identity.to_public()
 
         with tempfile.TemporaryDirectory() as tempdir:
@@ -99,9 +116,10 @@ class TestPyrage(unittest.TestCase):
                 with open(decrypted, "rb") as file2:
                     self.assertEqual(file1.read(), file2.read())
 
-    def test_decrypt_fails_wrong_recipient(self):
-        alice = pyrage.x25519.Identity.generate()
-        bob = pyrage.x25519.Identity.generate()
+    @parameterized.expand([(pyrage.x25519,), (pyrage.pq,)])
+    def test_decrypt_fails_wrong_recipient(self, identity_type):
+        alice = identity_type.Identity.generate()
+        bob = identity_type.Identity.generate()
 
         # alice encrypts to herself
         encrypted = pyrage.encrypt(b"test", [alice.to_public()])
@@ -115,10 +133,18 @@ class TestPyrage(unittest.TestCase):
         self.assertEqual(b"test", decrypted)
 
     @parameterized.expand([(False,), (True,)])
-    def test_pq_encryption(self, armored):
-        recipient = pyrage.tagpq.Recipient.from_str(age_recipient("tagpq"))
-        encrypted = pyrage.encrypt(b"test", [recipient], armored=armored)
-        self.assertNotEqual(encrypted, b"test")
+    def test_pq_matrix(self, armored):
+        recipients = []
+
+        age_identity = pyrage.pq.Identity.generate()
+        recipients.append(age_identity.to_public())
+
+        # tag (only encryption - so no identity)
+        recipients.append(pyrage.tagpq.Recipient.from_str(age_recipient("tagpq")))
+
+        # Encrypt to all recipients, decode using the identity.
+        encrypted = pyrage.encrypt(b"test matrix", recipients, armored=armored)
+        self.assertEqual(b"test matrix", pyrage.decrypt(encrypted, [age_identity]))
 
     @parameterized.expand([(False,), (True,)])
     def test_roundtrip_matrix(self, armored):
@@ -142,15 +168,22 @@ class TestPyrage(unittest.TestCase):
         for identity in identities:
             self.assertEqual(b"test matrix", pyrage.decrypt(encrypted, [identity]))
 
-    @parameterized.expand([(False,), (True,)])
-    def test_pq_mixed(self, armored):
+    @parameterized.expand(
+        (_armored, _pq_recipient)
+        for _armored in (True, False)
+        for _pq_recipient in (
+            pyrage.pq.Identity.generate().to_public(),
+            pyrage.tagpq.Recipient.from_str(age_recipient("tagpq")),
+        )
+    )
+    def test_pq_mixed(self, armored, _pq_recipient):
         """
         Tests that trying to mix pq and non-pq recipients fail with an somewhat
         understandable error message
         """
         recipients = [
             # both pq and non-pq
-            pyrage.tagpq.Recipient.from_str(age_recipient("tagpq")),
+            _pq_recipient,
             pyrage.x25519.Identity.generate().to_public(),
         ]
 
