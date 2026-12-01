@@ -4,10 +4,12 @@ use pyo3::{prelude::*, types::PyType};
 
 use crate::RecipientError;
 
+#[allow(deprecated)]
 #[pyclass(from_py_object, module = "pyrage.tag")]
 #[derive(Clone)]
 pub(crate) struct Recipient(pub(crate) age::tag::Recipient);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Recipient {
     #[classmethod]

@@ -4,10 +4,12 @@ use pyo3::{prelude::*, types::PyType};
 
 use crate::{IdentityError, RecipientError};
 
+#[allow(deprecated)]
 #[pyclass(from_py_object, module = "pyrage.ssh")]
 #[derive(Clone)]
 pub(crate) struct Recipient(pub(crate) age::ssh::Recipient);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Recipient {
     #[classmethod]

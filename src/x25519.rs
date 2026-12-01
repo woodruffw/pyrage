@@ -5,10 +5,12 @@ use pyo3::{prelude::*, types::PyType};
 
 use crate::{IdentityError, RecipientError};
 
+#[allow(deprecated)]
 #[pyclass(from_py_object, module = "pyrage.x25519")]
 #[derive(Clone)]
 pub(crate) struct Recipient(pub(crate) age::x25519::Recipient);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Recipient {
     #[classmethod]
@@ -27,6 +29,7 @@ impl Recipient {
 #[derive(Clone)]
 pub(crate) struct Identity(pub(crate) age::x25519::Identity);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Identity {
     #[classmethod]
