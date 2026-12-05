@@ -1,16 +1,20 @@
 use std::str::FromStr;
 
 use age::secrecy::ExposeSecret;
+use pyo3::exceptions::PyFutureWarning;
 use pyo3::{prelude::*, types::PyType};
 
 use crate::{IdentityError, RecipientError};
 
+#[allow(deprecated)]
 #[pyclass(from_py_object, module = "pyrage.x25519")]
 #[derive(Clone)]
 pub(crate) struct Recipient(pub(crate) age::x25519::Recipient);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Recipient {
+    #[pyo3(warn(message = "Classic X25519 recipients are not safe against future cryptographically-relevant quantum computers. Use pyrage.pq.Recipient for new recipients; keep existing recipients for compatibility.", category=PyFutureWarning))]
     #[classmethod]
     fn from_str(_cls: &Bound<'_, PyType>, v: &str) -> PyResult<Self> {
         age::x25519::Recipient::from_str(v)
@@ -27,8 +31,10 @@ impl Recipient {
 #[derive(Clone)]
 pub(crate) struct Identity(pub(crate) age::x25519::Identity);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Identity {
+    #[pyo3(warn(message = "This identity is not safe against future cryptographically-relevant quantum computers. Use pyrage.pq.Identity.generate() instead.", category=PyFutureWarning))]
     #[classmethod]
     fn generate(_cls: &Bound<'_, PyType>) -> Self {
         Self(age::x25519::Identity::generate())

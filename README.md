@@ -32,18 +32,36 @@ See the [development instructions](#development) below for manual installations.
 
 ## Usage
 
-### Identity generation (x25519 only)
+### Identity generation (x25519 and pq)
 
 ```python
-from pyrage import x25519
+from pyrage import pq # or x25519
 
-ident = x25519.Identity.generate()
+ident = pq.Identity.generate()
 
 # returns the public key
 ident.to_public()
 
 # returns the private key
 str(ident)
+```
+
+### Post-quantum encryption and decryption
+
+```python
+from pyrage import encrypt, decrypt, pq
+
+identity = pq.Identity.from_str("AGE-SECRET-KEY-PQ-")
+
+# load some recipients
+carol = pq.Recipient.from_str("age1pq1z...")
+dave = pq.Recipient.from_str("age1pq1q...")
+
+# encryption
+encrypted = encrypt(b"hello", [carol, dave])
+
+# decryption
+decrypted = decrypt(encrypted, [identity])
 ```
 
 ### Identity-based encryption and decryption

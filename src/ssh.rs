@@ -1,15 +1,19 @@
 use std::str::FromStr;
 
+use pyo3::exceptions::PyFutureWarning;
 use pyo3::{prelude::*, types::PyType};
 
 use crate::{IdentityError, RecipientError};
 
+#[allow(deprecated)]
 #[pyclass(from_py_object, module = "pyrage.ssh")]
 #[derive(Clone)]
 pub(crate) struct Recipient(pub(crate) age::ssh::Recipient);
 
+#[allow(deprecated)]
 #[pymethods]
 impl Recipient {
+    #[pyo3(warn(message = "SSH recipients are not safe against future cryptographically-relevant quantum computers. Use pyrage.pq.Recipient for new encryption; keep existing recipients for compatibility.", category=PyFutureWarning))]
     #[classmethod]
     fn from_str(_cls: &Bound<'_, PyType>, v: &str) -> PyResult<Self> {
         let recipient = age::ssh::Recipient::from_str(v)
