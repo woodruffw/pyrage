@@ -32,7 +32,7 @@ See the [development instructions](#development) below for manual installations.
 
 ## Usage
 
-### Identity generation (only x25519 and pq)
+### Identity generation (x25519 and pq)
 
 ```python
 from pyrage import pq # or x25519
