@@ -1,7 +1,9 @@
 import os
 import tempfile
 import unittest
+from contextlib import contextmanager
 from io import BytesIO
+from typing import Generator
 
 from parameterized import parameterized
 
@@ -11,6 +13,15 @@ from .utils import age_recipient, ssh_keypair
 
 
 class TestPyrage(unittest.TestCase):
+    @contextmanager
+    def _assert_futurewarning_if_not_pq(self, identity_type) -> Generator:
+
+        if identity_type == pyrage.x25519:
+            with self.assertWarns(FutureWarning):
+                yield
+        else:
+            yield
+
     def test_encrypt_fails_with_no_receipients(self):
         with self.assertRaisesRegex(pyrage.EncryptError, "Missing recipients"):
             pyrage.encrypt(b"test", [])
@@ -21,7 +32,9 @@ class TestPyrage(unittest.TestCase):
         for _identity_type in (pyrage.x25519, pyrage.pq)
     )
     def test_roundtrip(self, armored, identity_type):
-        identity = identity_type.Identity.generate()
+        with self._assert_futurewarning_if_not_pq(identity_type):
+            identity = identity_type.Identity.generate()
+
         recipient = identity.to_public()
 
         encrypted = pyrage.encrypt(b"test", [recipient], armored=armored)
@@ -35,7 +48,9 @@ class TestPyrage(unittest.TestCase):
         for _identity_type in (pyrage.x25519, pyrage.pq)
     )
     def test_roundtrip_io_fh(self, armored, identity_type):
-        identity = identity_type.Identity.generate()
+        with self._assert_futurewarning_if_not_pq(identity_type):
+            identity = identity_type.Identity.generate()
+
         recipient = identity.to_public()
         with tempfile.TemporaryFile() as unencrypted:
             unencrypted.write(b"test")
@@ -55,7 +70,9 @@ class TestPyrage(unittest.TestCase):
         for _identity_type in (pyrage.x25519, pyrage.pq)
     )
     def test_roundtrip_io_bytesio(self, armored, identity_type):
-        identity = identity_type.Identity.generate()
+        with self._assert_futurewarning_if_not_pq(identity_type):
+            identity = identity_type.Identity.generate()
+
         recipient = identity.to_public()
         unencrypted = BytesIO(b"test")
         encrypted = BytesIO()
@@ -69,7 +86,8 @@ class TestPyrage(unittest.TestCase):
 
     @parameterized.expand([(pyrage.x25519,), (pyrage.pq,)])
     def test_roundtrip_io_fail(self, identity_type):
-        identity = identity_type.Identity.generate()
+        with self._assert_futurewarning_if_not_pq(identity_type):
+            identity = identity_type.Identity.generate()
         recipient = identity.to_public()
 
         with self.assertRaises(TypeError):
@@ -98,7 +116,8 @@ class TestPyrage(unittest.TestCase):
         for _identity_type in (pyrage.x25519, pyrage.pq)
     )
     def test_roundtrip_file(self, armored, identity_type):
-        identity = identity_type.Identity.generate()
+        with self._assert_futurewarning_if_not_pq(identity_type):
+            identity = identity_type.Identity.generate()
         recipient = identity.to_public()
 
         with tempfile.TemporaryDirectory() as tempdir:
@@ -118,8 +137,9 @@ class TestPyrage(unittest.TestCase):
 
     @parameterized.expand([(pyrage.x25519,), (pyrage.pq,)])
     def test_decrypt_fails_wrong_recipient(self, identity_type):
-        alice = identity_type.Identity.generate()
-        bob = identity_type.Identity.generate()
+        with self._assert_futurewarning_if_not_pq(identity_type):
+            alice = identity_type.Identity.generate()
+            bob = identity_type.Identity.generate()
 
         # alice encrypts to herself
         encrypted = pyrage.encrypt(b"test", [alice.to_public()])
@@ -151,17 +171,20 @@ class TestPyrage(unittest.TestCase):
         identities = []
         recipients = []
 
-        age_identity = pyrage.x25519.Identity.generate()
+        with self.assertWarns(FutureWarning):
+            age_identity = pyrage.x25519.Identity.generate()
         identities.append(age_identity)
         recipients.append(age_identity.to_public())
 
         # tag (only encryption - so no identity)
-        recipients.append(pyrage.tag.Recipient.from_str(age_recipient("tag")))
+        with self.assertWarns(FutureWarning):
+            recipients.append(pyrage.tag.Recipient.from_str(age_recipient("tag")))
 
         for filename in ["ed25519", "rsa4096", "rsa2048"]:
             pubkey, privkey = ssh_keypair(filename)
             identities.append(pyrage.ssh.Identity.from_buffer(privkey.encode()))
-            recipients.append(pyrage.ssh.Recipient.from_str(pubkey))
+            with self.assertWarns(FutureWarning):
+                recipients.append(pyrage.ssh.Recipient.from_str(pubkey))
 
         # Encrypt to all recipients, decode using each identity.
         encrypted = pyrage.encrypt(b"test matrix", recipients, armored=armored)
@@ -181,11 +204,12 @@ class TestPyrage(unittest.TestCase):
         Tests that trying to mix pq and non-pq recipients fail with an somewhat
         understandable error message
         """
-        recipients = [
-            # both pq and non-pq
-            _pq_recipient,
-            pyrage.x25519.Identity.generate().to_public(),
-        ]
+        with self.assertWarns(FutureWarning):
+            recipients = [
+                # both pq and non-pq
+                _pq_recipient,
+                pyrage.x25519.Identity.generate().to_public(),
+            ]
 
         with self.assertRaisesRegex(
             pyrage.EncryptError,
