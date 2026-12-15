@@ -21,12 +21,13 @@ use pyo3_file::PyFileLikeObject;
 
 mod passphrase;
 mod plugin;
+mod pq;
 mod ssh;
 mod tag;
 mod tagpq;
 mod x25519;
 
-// These exceptions are raised by the `pyrage.[x25519|ssh|plugin|tag|tagpq]` APIs,
+// These exceptions are raised by the `pyrage.[x25519|ssh|plugin|tag|tagpq|pq]` APIs,
 // where appropriate.
 create_exception!(pyrage, RecipientError, PyException);
 create_exception!(pyrage, IdentityError, PyException);
@@ -70,6 +71,7 @@ macro_rules! recipient_traits {
 }
 
 recipient_traits!(
+    pq::Recipient,
     ssh::Recipient,
     tag::Recipient,
     tagpq::Recipient,
@@ -99,7 +101,12 @@ macro_rules! identity_traits {
     }
 }
 
-identity_traits!(ssh::Identity, x25519::Identity, plugin::IdentityPluginV1);
+identity_traits!(
+    pq::Identity,
+    ssh::Identity,
+    x25519::Identity,
+    plugin::IdentityPluginV1
+);
 
 // This is where the magic happens, and why we need to do the trait dance
 // above: `FromPyObject` is a third-party trait, so we need to implement it
@@ -113,6 +120,8 @@ impl<'py> FromPyObject<'_, 'py> for Box<dyn PyrageRecipient> {
 
     fn extract(ob: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
         if let Ok(recipient) = ob.extract::<x25519::Recipient>() {
+            Ok(Box::new(recipient) as Box<dyn PyrageRecipient>)
+        } else if let Ok(recipient) = ob.extract::<pq::Recipient>() {
             Ok(Box::new(recipient) as Box<dyn PyrageRecipient>)
         } else if let Ok(recipient) = ob.extract::<tag::Recipient>() {
             Ok(Box::new(recipient) as Box<dyn PyrageRecipient>)
@@ -137,6 +146,8 @@ impl<'py> FromPyObject<'_, 'py> for Box<dyn PyrageIdentity> {
 
     fn extract(ob: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
         if let Ok(identity) = ob.extract::<x25519::Identity>() {
+            Ok(Box::new(identity) as Box<dyn PyrageIdentity>)
+        } else if let Ok(identity) = ob.extract::<pq::Identity>() {
             Ok(Box::new(identity) as Box<dyn PyrageIdentity>)
         } else if let Ok(identity) = ob.extract::<ssh::Identity>() {
             Ok(Box::new(identity) as Box<dyn PyrageIdentity>)
@@ -382,6 +393,10 @@ fn pyrage(py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {
     let ssh = ssh::module(py)?;
     py_run!(py, ssh, "import sys; sys.modules['pyrage.ssh'] = ssh");
     m.add_submodule(&ssh)?;
+
+    let pq = pq::module(py)?;
+    py_run!(py, pq, "import sys; sys.modules['pyrage.pq'] = pq");
+    m.add_submodule(&pq)?;
 
     let passphrase = passphrase::module(py)?;
     py_run!(

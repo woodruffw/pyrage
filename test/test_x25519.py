@@ -5,7 +5,8 @@ from pyrage import x25519, IdentityError, RecipientError
 
 class TestIdentity(unittest.TestCase):
     def test_generate(self):
-        identity = x25519.Identity.generate()
+        with self.assertWarns(FutureWarning):
+            identity = x25519.Identity.generate()
         self.assertIsInstance(identity, x25519.Identity)
         self.assertTrue(str(identity).startswith("AGE-SECRET-KEY"))
 
@@ -13,7 +14,8 @@ class TestIdentity(unittest.TestCase):
         self.assertTrue(str(recipient).startswith("age"))
 
     def test_from_str(self):
-        generated = x25519.Identity.generate()
+        with self.assertWarns(FutureWarning):
+            generated = x25519.Identity.generate()
         parsed = x25519.Identity.from_str(str(generated))
         self.assertIsInstance(parsed, x25519.Identity)
 
@@ -24,9 +26,10 @@ class TestIdentity(unittest.TestCase):
 
 class TestRecipient(unittest.TestCase):
     def test_from_str(self):
-        recipient = x25519.Recipient.from_str(
-            "age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj"
-        )
+        with self.assertWarns(FutureWarning):
+            recipient = x25519.Recipient.from_str(
+                "age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj"
+            )
         self.assertIsInstance(recipient, x25519.Recipient)
         self.assertEqual(
             str(recipient),
@@ -34,7 +37,10 @@ class TestRecipient(unittest.TestCase):
         )
 
     def test_from_str_invalid(self):
-        with self.assertRaisesRegex(RecipientError, "invalid Bech32 encoding"):
+        with (
+            self.assertRaisesRegex(RecipientError, "invalid Bech32 encoding"),
+            self.assertWarns(FutureWarning),
+        ):
             x25519.Recipient.from_str("badprefix")
 
 

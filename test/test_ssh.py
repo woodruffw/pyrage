@@ -23,9 +23,13 @@ class TestRecipient(unittest.TestCase):
     def test_from_str(self):
         for filename in ["ed25519", "rsa4096", "rsa2048"]:
             pubkey, _privkey = ssh_keypair(filename)
-            recipient = ssh.Recipient.from_str(pubkey)
+            with self.assertWarns(FutureWarning):
+                recipient = ssh.Recipient.from_str(pubkey)
             self.assertIsInstance(recipient, ssh.Recipient)
 
     def test_from_str_invalid(self):
-        with self.assertRaisesRegex(RecipientError, "invalid SSH recipient"):
+        with (
+            self.assertRaisesRegex(RecipientError, "invalid SSH recipient"),
+            self.assertWarns(FutureWarning),
+        ):
             ssh.Recipient.from_str("invalid ssh pubkey")
